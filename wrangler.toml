@@ -2,7 +2,7 @@ name = "homepage"
 compatibility_date = "2024-09-23"
 compatibility_flags = [ "nodejs_compat" ]
 
-main = ".open-next/worker.js"
+main = "worker.js"
 
 [assets]
 directory = ".open-next/assets"
@@ -16,3 +16,6 @@ id = "9ba9ad7ef46943fa87f540e5aa00cb81"
 [vars]
 # 码支付商户 ID（非机密，随支付请求暴露）
 CODEPAY_PID = "1000"
+
+[cache]
+enabled = true

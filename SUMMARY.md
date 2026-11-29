@@ -112,7 +112,7 @@ node perf-audit/baseline.mjs http://127.0.0.1:3210/zh
 
 - [ ] **EdgeOne 仍跑旧版代码**，其 HTML 会渲染访客真实 IP。目前未开缓存故不会串号，但若将来启用缓存必须先行更新或摘除该线路。
 - [ ] **Next.js 14.2.3 已过支持期**，构建需带 `--dangerouslyUseUnsupportedNextVersion`，建议单独安排升级。
-- [ ] **Cloudflare HTML 边缘缓存不稳定**：热态 255~296ms，但响应无 `age` 头，并非每次都从边缘返回。若要稳定命中需改为 Worker 内 Cache API 显式缓存（需改 `wrangler.toml` 的 `main`，属有风险改动）。
+- [ ] **Cloudflare HTML 边缘缓存不稳定**：热态 255~296ms，但响应无 `age` 头，并非每次都从边缘返回。已在本地增加 Workers Cache 与外层 Worker 缓存边界（见第 6 节），仍待部署后复测。
 - [ ] 可选：为 `ghchart.rshah.org` 自建反代并加长缓存，彻底消除 1.3~2.7 秒延迟。
 - [ ] 可选：将 `framer-motion`、`howler` 等客户端库按需拆分，进一步压缩约 219KB 的 JS。
 
@@ -122,3 +122,12 @@ node perf-audit/baseline.mjs http://127.0.0.1:3210/zh
 - 性能诊断报告：`perf-audit/REPORT.md`
 - 开发日志：`LOG.md`
 - 使用说明：`README.md`
+
+## 6. 2026-11-29 Cloudflare Workers Cache 优化（本地待部署）
+
+- 为 Cloudflare Worker 启用 Workers Cache。主页 HTML 已返回 `s-maxage`，此前线上没有 `CF-Cache-Status`，说明 Worker 响应未实际命中缓存。
+- 管理、下单、支付回调 API 的所有返回统一设为 `private, no-store`；赞助名单 API 原本已有 `no-store`。
+- 新增 `worker.js` 包装 OpenNext Worker：带语言前缀的公开页面与静态文件可缓存；无前缀语言协商路径和所有 API 响应强制 `private, no-store`，避免语言串缓存或缓存 API 数据。
+- Workers Cache 命中仍计入 Worker 请求量；没有新增缓存费用，但会使用标准 Worker 请求额度。
+- OpenNext 构建、Wrangler dry-run、路径缓存边界脚本检查均通过；Windows 下 `wrangler dev` 的 workerd 运行时崩溃，未能完成本地 Worker 预览。改动尚未部署。
+- 当前线上测量来自东京 NRT，不能代表中国大陆链路；`vpn.529113.xyz` 已过期，不作为有效入口。

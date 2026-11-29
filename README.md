@@ -91,14 +91,13 @@ python perf-audit/compress_images.py --apply  # 实际执行
 
 图片/音频为 1 天缓存 + 7 天 `stale-while-revalidate`，字体为 1 年 `immutable`。
 
-> 注意：**HTML 的边缘缓存在 Cloudflare 与 EdgeOne 需要在控制台额外配置 Cache Rule**，
-> 默认规则不缓存 HTML。Vercel 对 SSG 页面自动缓存，无需配置。
+> Cloudflare Worker 的缓存由 `wrangler.toml` 中的 Workers Cache 控制。`worker.js` 只允许带语言前缀的公开页面和静态资源共享缓存；无前缀页面与 `/api/*` 均设为 `private, no-store`。缓存命中仍计入 Worker 请求量。EdgeOne 的 HTML 缓存仍需控制台 Cache Rule，Vercel 对 SSG 页面自动缓存。
 
 ### 4. 路由与语言
 
 `middleware.ts` 中 `localePrefix` 保持 `'always'`，以兼容现有外部链接与 `sitemap.xml`。
 首页与无前缀路径通过内部 **rewrite**（而非 307 跳转）落到对应语言，省掉一次完整往返。
-中间件会主动剔除 next-intl 写入的 `NEXT_LOCALE` Cookie，以保证响应可被 CDN 缓存。
+中间件会主动剔除 next-intl 写入的 `NEXT_LOCALE` Cookie；无语言前缀的路径继续通过内部 rewrite 省去一次跳转，但由 `worker.js` 标记为不可共享缓存，避免不同语言版本串缓存。
 
 ## 目录结构
 

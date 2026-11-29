@@ -11,6 +11,12 @@ import type { OrderRecord } from "@/lib/sponsor"
 
 export const dynamic = "force-dynamic"
 
+function jsonNoStore(body: unknown, init?: ResponseInit) {
+  const response = NextResponse.json(body, init)
+  response.headers.set("Cache-Control", "private, no-store")
+  return response
+}
+
 const PAY_URL = "https://pay.vkyun.cn/submit.php"
 const VALID_METHODS = ["alipay", "wechat"]
 const VALID_LOCALES = ["zh", "en"]
@@ -19,7 +25,7 @@ const VALID_LOCALES = ["zh", "en"]
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   if (!body)
-    return NextResponse.json({ ok: false, error: "请求格式错误" }, { status: 400 })
+    return jsonNoStore({ ok: false, error: "请求格式错误" }, { status: 400 })
 
   const name = String(body.name ?? "").trim().slice(0, 20)
   const message = String(body.message ?? "").trim().slice(0, 200)
@@ -30,14 +36,14 @@ export async function POST(request: Request) {
   const amount = Number(body.amount)
 
   if (!name)
-    return NextResponse.json({ ok: false, error: "请填写昵称" }, { status: 400 })
+    return jsonNoStore({ ok: false, error: "请填写昵称" }, { status: 400 })
   if (!Number.isFinite(amount) || amount < 0.01 || amount > 1000)
-    return NextResponse.json(
+    return jsonNoStore(
       { ok: false, error: "金额需在 0.01~1000 元之间" },
       { status: 400 }
     )
   if (!VALID_METHODS.includes(method))
-    return NextResponse.json(
+    return jsonNoStore(
       { ok: false, error: "不支持的支付方式" },
       { status: 400 }
     )
@@ -46,7 +52,7 @@ export async function POST(request: Request) {
   try {
     kv = getKv()
   } catch {
-    return NextResponse.json(
+    return jsonNoStore(
       { ok: false, error: "当前平台不支持赞助功能（仅 Cloudflare 线路可用）" },
       { status: 503 }
     )
@@ -64,14 +70,14 @@ export async function POST(request: Request) {
       createdAt: Date.now(),
     })
     await writePending(kv, pending)
-    return NextResponse.json({ ok: true, mode: "wechat" })
+    return jsonNoStore({ ok: true, mode: "wechat" })
   }
 
   // 支付宝：码支付下单
   const pid = getEnvVar("CODEPAY_PID")
   const key = getEnvVar("CODEPAY_KEY")
   if (!pid || !key)
-    return NextResponse.json({ ok: false, error: "支付未配置" }, { status: 500 })
+    return jsonNoStore({ ok: false, error: "支付未配置" }, { status: 500 })
 
   const out_trade_no = genOrderNo()
   const origin = new URL(request.url).origin
@@ -109,5 +115,5 @@ export async function POST(request: Request) {
       )
     ).toString()
 
-  return NextResponse.json({ ok: true, mode: "alipay", payUrl, outTradeNo: out_trade_no })
+  return jsonNoStore({ ok: true, mode: "alipay", payUrl, outTradeNo: out_trade_no })
 }

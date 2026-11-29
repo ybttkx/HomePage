@@ -119,3 +119,10 @@ cf 热态响应 255~296ms。完整对比见 `perf-audit/FINAL-REPORT.md`。
 **凭据处置**：本次使用的 Cloudflare Token 与 R2 密钥均为对话中明文提供，
 只在内存与环境变量中使用，未写入任何文件或提交记录；已在报告中建议轮换。
 浏览器临时 profile（含 cookies 副本，531MB）已在任务结束后删除。
+
+## 2026-11-29：主页 Worker 缓存优化
+
+- 内容：为 Cloudflare Workers Cache 做本地配置；赞助管理、下单及回调响应增加 `private, no-store`；外层 Worker 只缓存带语言前缀的公开页面与静态资源，无前缀页面和 API 强制不缓存。
+- 文件：`wrangler.toml`、`worker.js`、`app/api/sponsor/manage/route.ts`、`app/api/sponsor/create-order/route.ts`、`app/api/sponsor/notify/route.ts`、`README.md`、`SUMMARY.md`。
+- 验证：OpenNext 构建、`wrangler deploy --dry-run` 和路径缓存边界脚本检查通过；管理接口未授权响应和下单格式错误响应均返回 `private, no-store`。
+- 问题与限制：改动尚未部署；Workers Cache 命中会计入 Worker 请求额度；Windows 下 `wrangler dev` 的 workerd 运行时崩溃，未能完成本地 Worker 预览；测速节点位于东京 NRT，未能在中国大陆网络实测。
