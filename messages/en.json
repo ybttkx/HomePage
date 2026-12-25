@@ -40,6 +40,8 @@
         "VibeCoding": "AI-Assisted Vibe Coding"
     },
     "ProjectSection": {
+        "title": "Projects",
+        "description": "Featured open source projects and works by YIBAI.",
         "view_all": "View All Projects",
         "code": "View Code",
         "visit": "Live Demo"

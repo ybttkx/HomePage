@@ -40,6 +40,8 @@
     "VibeCoding": "AI 辅助编程 (Vibe Coding)"
   },
   "ProjectSection": {
+    "title": "我的项目",
+    "description": "毅白 YIBAI 的个人开源项目与作品列表。",
     "view_all": "查看所有项目",
     "code": "查看代码",
     "visit": "在线演示"

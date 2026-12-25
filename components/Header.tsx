@@ -31,9 +31,11 @@ function Header() {
       <nav className="flex fixed top-[0.15rem] left-1/2 h-12 -translate-x-1/2 py-2 sm:top-[1.7rem] sm:h-[initial] sm:py-0">
         <ul className="flex w-[22rem] flex-wrap items-center justify-center gap-y-1 text-[0.9rem] font-medium text-gray-500 sm:w-[initial] sm:flex-nowrap sm:gap-4 sm:items-center">
           {links.map((link, index) => {
-            // 独立页面链接（如赞助页）与锚点 section 链接分开处理
+            // 独立页面链接（如赞助页）与锚点 section 链接分开处理，锚点带语言前缀确保子页可正常返回首页
             const isPage = isPageLink(link)
-            const href = isPage ? `/${activeLocale}${link.path}` : link.hash
+            const href = isPage
+              ? `/${activeLocale}${link.path}`
+              : `/${activeLocale}${link.hash}`
             const label =
               activeLocale === "zh" ? headerLanguageMap[link.name] : link.name
             return (

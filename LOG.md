@@ -126,3 +126,17 @@ cf 热态响应 255~296ms。完整对比见 `perf-audit/FINAL-REPORT.md`。
 - 文件：`wrangler.toml`、`worker.js`、`app/api/sponsor/manage/route.ts`、`app/api/sponsor/create-order/route.ts`、`app/api/sponsor/notify/route.ts`、`README.md`、`SUMMARY.md`。
 - 验证：OpenNext 构建、`wrangler deploy --dry-run` 和路径缓存边界脚本检查通过；管理接口未授权响应和下单格式错误响应均返回 `private, no-store`。
 - 问题与限制：改动尚未部署；Workers Cache 命中会计入 Worker 请求额度；Windows 下 `wrangler dev` 的 workerd 运行时崩溃，未能完成本地 Worker 预览；测速节点位于东京 NRT，未能在中国大陆网络实测。
+
+
+## 2026-12-25 修复 `/zh/projects` 404 与标题为空问题
+
+- **问题排查**：复现本地与线上 `https://ybovo.com/zh/projects`，确认仓库内不存在 `app/[locale]/projects/page.tsx`，访问该地址会返回 HTTP 404 并回退到根级 `app/not-found.tsx`；而 `app/not-found.tsx` 缺少 `<head>` 与 `<title>`（导致页面标题为空，且未加载样式），客户端切换布局时易引发 hydration mismatch。
+- **改动文件**：
+  - `app/[locale]/projects/page.tsx`（新增）：补建独立项目页路由，支持 `generateStaticParams()`（`/zh/projects`、`/en/projects` 均为 SSG）与 `generateMetadata()`。
+  - `messages/zh.json`、`messages/en.json`：为 `ProjectSection` 补充页面 `title` 与 `description`。
+  - `components/Header.tsx`：锚点链接加上语言前缀（`/${activeLocale}${link.hash}`），确保从 `/zh/projects`、`/zh/sponsor` 等子页可正常返回首页对应区块。
+  - `app/not-found.tsx`：补充 `<head><title>404 | YIBAI</title></head>`，避免未匹配路径标题为空。
+- **验证结果**：
+  - `tsc --noEmit` 与 `next build` 均通过，`/zh/projects`、`/en/projects` 构建为 `● (SSG)`。
+  - 本地生产服务（`next start -p 3211`）浏览器复验：`/zh/projects` 与 `/en/projects` 首次加载及刷新均返回 HTTP 200，标题分别为 `我的项目 | YIBAI` 与 `Projects | YIBAI`，3 个项目卡片渲染正常，无控制台报错与 React #418；首页 `/zh` 与赞助页 `/zh/sponsor` 均正常。
+- **待处理**：改动已提交本地 Git，尚未推送至远端触发 Vercel / Cloudflare 线上部署。
